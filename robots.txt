@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://statpan.com/sitemap.xml
+Sitemap: https://statpan.com/blog/sitemap-index.xml

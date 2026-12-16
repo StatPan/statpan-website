@@ -50,9 +50,28 @@ toc: false
 
 <div class="system-card">
 <h3>Leginote</h3>
-<p>국회 의안·표결·회의록 데이터를 다루는 client-first 리서치 워크스페이스입니다. Go API와 React 웹 클라이언트로 구성되며, 법안 원문 검색은 국회 공식 검색 API를 그대로 사용합니다.</p>
+<p>국회 의안·표결·검토보고서 원문 PDF 대조와 기기 사본 재검토를 지원하는 입법 리서치 워크스페이스입니다. 법안 원문 검색은 국회 공식 검색 API를 그대로 사용합니다.</p>
 <div class="system-card-meta">
-<span class="system-status">MVP 개발 중</span>
+<a class="system-link" href="https://statpan.com/blog/products/leginote/" aria-label="Leginote 공식 안내 보기">공식 안내 보기 <span aria-hidden="true">→</span></a>
+<span class="system-status">공개 베타 승격 준비</span>
+</div>
+</div>
+
+<div class="system-card">
+<h3>Datapan</h3>
+<p>한국 공공데이터포털 API를 버전 고정 스냅샷(datapan-registry), 에이전트 친화 CLI(datapan-cli), 상태 관찰(datapan-health) 계약으로 다루는 데이터 인프라입니다.</p>
+<div class="system-card-meta">
+<a class="system-link" href="https://statpan.com/blog/products/datapan/" aria-label="Datapan 공식 안내 보기">공식 안내 보기 <span aria-hidden="true">→</span></a>
+<span class="system-status">OSS 공개 · 제품층 준비</span>
+</div>
+</div>
+
+<div class="system-card">
+<h3>Camping Planner</h3>
+<p>앱 설치 없이 링크 하나로 그룹 캠핑 일정, 3D 실측 사이트 배치, 장보기 분담, 묶음 정산, 15일 날씨 적합도를 정리하는 무료 웹앱입니다.</p>
+<div class="system-card-meta">
+<a class="system-link" href="https://camping.statpan.com/?utm_source=statpan_website&utm_medium=referral&utm_campaign=cp_home_card" aria-label="Camping Planner 앱 열기">앱 열기 <span aria-hidden="true">→</span></a>
+<a class="system-link" href="https://statpan.com/blog/products/camping-planner/" aria-label="Camping Planner 공식 가이드 보기">공식 가이드 <span aria-hidden="true">→</span></a>
 </div>
 </div>
 
@@ -125,6 +144,32 @@ toc: false
 </div>
 </div>
 </section>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "StatPan",
+      "url": "https://statpan.com/",
+      "description": "AI & Data Infra, For Agents",
+      "sameAs": [
+        "https://statpan.com/blog/",
+        "https://github.com/StatPan",
+        "https://camping.statpan.com",
+        "https://gira.statpan.com"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "name": "StatPan",
+      "url": "https://statpan.com/",
+      "inLanguage": "ko"
+    }
+  ]
+}
+</script>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {

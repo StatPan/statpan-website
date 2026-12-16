@@ -8,6 +8,8 @@ project:
   resources:
     - CNAME
     - googled1e27414383ea45a.html
+    - robots.txt
+    - llms.txt
 
 website:
   title: "StatPan"
