@@ -4,7 +4,6 @@ project:
   render:
     - "*.qmd"
     - "blog/**/*.qmd"
-    - "macro/**/*.qmd"
   resources:
     - CNAME
     - googled1e27414383ea45a.html
@@ -24,8 +23,6 @@ website:
     left:
       - href: index.qmd
         text: Home
-      - href: macro/index.qmd
-        text: Macro
       - href: blog/index.qmd
         text: Blog
     right:
