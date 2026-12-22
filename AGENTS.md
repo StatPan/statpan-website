@@ -19,5 +19,4 @@
 - `index.qmd`, `about.qmd`, `technology.qmd`: positioning pages.
 - `blog/posts/**/index.qmd`: technical blog posts.
 - `docs/**`: service and project documentation.
-- `macro/**` plus `data/macro/**`: macro dashboard source data.
 - `_archive/**`: migrated reference material only; do not treat as publishable source.

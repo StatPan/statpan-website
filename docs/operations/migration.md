@@ -14,7 +14,7 @@ Date: 2026-05-07
 - Google Analytics ID `G-T89ZMSEYS4`.
 - Open Graph and Twitter Card settings.
 - GitHub Pages custom domain file: `CNAME` with `statpan.com`.
-- Landing, about, technology, blog, docs, macro dashboard, and macro JSON data.
+- Landing, about, technology, blog, and docs.
 - Current dirty landing-page redesign from the standalone repository.
 - Preview variant source files preserved under `_archive/`.
 - The old standalone GitHub Pages workflow preserved at `_archive/standalone-repo/publish.yml`.
