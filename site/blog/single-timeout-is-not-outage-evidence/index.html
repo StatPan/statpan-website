@@ -108,7 +108,10 @@
 <h2 id="아직-확인-못한-것">아직 확인 못한 것</h2>
 <p>이 조건들이 실제 공급자 장애 앞에서 맞아떨어지는지는 아직 모른다. 지금까지는 설계와 테스트로만 확인했고, 운영 트래픽 위에서 진짜 장애를 겪어본 적은 없다. 조건이 너무 엄격해서 진짜 장애를 <code>unknown</code>에 묶어 둘 수도 있고, 반대로 아직 못 막은 구멍이 남아 있을 수도 있다.</p>
 <p>그래도 이 구조에서 다른 프로젝트에 옮길 수 있는 부분은 하나 있다. 관찰과 결론 사이에 조건을 두는 것이다. 신호가 잡히자마자 원인을 단정하지 않고, 그 신호가 결론이 되기 전에 통과해야 할 조건을 먼저 정해둔다. 조건이 안 채워지면 결론도 없다. <code>unknown</code>으로 남긴다. 헬스체크든 이상 탐지든, 실패 신호를 다루는 시스템이라면 어디에나 옮겨볼 만한 규칙이다.</p>
-<p>datapan-health는 아직 배포도 공개도 되지 않았다. 라이선스와 공개 여부도 정해지지 않았다. 그 방향이 정해지기 전까지는, 이 판단은 코드와 테스트 안에만 있다.</p> </div> <div class="mt-8 flex flex-wrap items-center justify-between gap-6 text-sm sm:mt-12 sm:text-base" data-article-end> <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm"> <a class="text-main hover:underline" href="/tags/datapan">
+<p>datapan-health는 아직 배포도 공개도 되지 않았다. 라이선스와 공개 여부도 정해지지 않았다. 그 방향이 정해지기 전까지는, 이 판단은 코드와 테스트 안에만 있다.</p>
+<hr>
+<h3 id="직접-확인해-보기-공공-api-첫-수령-3단계">직접 확인해 보기: 공공 API 첫 수령 3단계</h3>
+<p>공개된 <code>datapan-cli</code>와 카탈로그로 실제 공공 API의 신청처·권리를 점검하고 본인 키로 첫 응답을 받아 보려면 <a href="https://datapan.statpan.com/?utm_source=statpan_blog&#x26;utm_medium=referral&#x26;utm_campaign=dp_timeout_post">Datapan 웹 카탈로그</a> 또는 <a href="/products/datapan/#rights-access-check">Datapan 첫 수령 3단계 가이드</a>에서 바로 시작할 수 있습니다.</p> </div> <div class="mt-8 flex flex-wrap items-center justify-between gap-6 text-sm sm:mt-12 sm:text-base" data-article-end> <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm"> <a class="text-main hover:underline" href="/tags/datapan">
 #Datapan </a><a class="text-main hover:underline" href="/tags/모니터링">
 #모니터링 </a><a class="text-main hover:underline" href="/tags/공공데이터">
 #공공데이터 </a><a class="text-main hover:underline" href="/tags/설계-판단">
