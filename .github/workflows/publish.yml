@@ -1,7 +1,6 @@
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,35 +13,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Quarto
-        uses: quarto-dev/quarto-actions/setup@v2
-
-      - name: Install Quarto
-        run: |
-          quarto --version
-
-      - name: Render Quarto Project
-        run: |
-          quarto render
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./_site
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Studio static bundle boundaries
+        run: |
+          test -s site/index.html
+          test -f site/.nojekyll
+          grep -qx 'statpan.com' site/CNAME
+          grep -qx 'google-site-verification: googled1e27414383ea45a.html' site/googled1e27414383ea45a.html
+          test ! -e site/_worker.js
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

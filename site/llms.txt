@@ -1,0 +1,30 @@
+# StatPan Studio
+
+> StatPan Studio는 Camping Planner, Leginote, Datapan, Gira를 설계·운영하고 원천 근거 기반의 엔지니어링 노트를 기록하는 소프트웨어 스튜디오입니다.
+
+## Canonical Surfaces
+- Home: https://statpan.com/
+- Products & Official Guides: https://statpan.com/products/
+- Macro Observatory (경제 지표 계측실): https://statpan.com/macro/
+- Open Source & Projects: https://statpan.com/projects/
+- Engineering Blog: https://statpan.com/blog/
+- About: https://statpan.com/about/
+- Contact: https://statpan.com/contact/
+- Operating Principles: https://statpan.com/terms/
+- RSS Feed: https://statpan.com/rss.xml
+- Sitemap: https://statpan.com/sitemap-index.xml
+- GitHub: https://github.com/StatPan
+
+## Products & Studio Objects
+- **Camping Planner** (OBJ-01 · 텐트 모형): https://statpan.com/products/camping-planner/ — 앱 설치 없이 초대 링크로 동행과 합류해 그룹 캠핑 일정, 공용 준비물·장보기 분담, 기록된 지출 정산을 한곳에서 정리하는 무료 웹앱입니다. (비목표: 캠핑장 실시간 예약·결제 대행 및 카페형 커뮤니티 기능은 제공하지 않습니다.)
+- **Leginote** (OBJ-02 · 원문 서고): https://statpan.com/products/leginote/ — 국회 법안·회의록·표결·검토보고서 원문 PDF를 직접 대조하고, 로그인 없이 브라우저 기기 사본으로 근거를 재검토할 수 있는 입법 리서치 워크스페이스입니다. (비목표: 자체 전수 DB 선구축이나 AI 자동 요약·법률 자문을 대체하지 않습니다.)
+- **Datapan** (OBJ-03 · 계측 패치베이): https://statpan.com/products/datapan/ — 한국 공공데이터포털 API를 검증 가능한 스냅샷(datapan-registry), 에이전트 친화 CLI(datapan-cli), 상태 관찰(datapan-health) 계약으로 묶는 데이터 인프라입니다. (비목표: 원천 API 약관을 벗어난 무단 재배포나 누락 데이터 임의 보간은 하지 않습니다.)
+- **Gira** (OBJ-04 · 제어 스위치): https://statpan.com/projects/#gira — Issue-to-PR AI 소프트웨어 워크플로를 위한 GitHub-native control plane입니다. 구현 완료, 독립 리뷰, 체크·라벨 수렴 단계를 명시적 게이트로 다룹니다. (비목표: 근거 없는 이슈 자동 닫기나 리뷰 없는 무인 프로덕션 머지를 허용하지 않습니다.)
+
+## Engineering Articles
+- [Datapan에서 공공데이터 응답을 릴리스하는 방법](https://statpan.com/blog/public-data-call-to-evidence-supply-chain/) (2026-08-09): Datapan은 API 응답 파일을 후보 데이터 팩으로 만들고, Registry 공개, CLI 설치 확인, Health 관찰, Atlas 표시까지 단계별 근거를 따로 관리해요. 각 저장소가 어떤 사실을 확인하는지 설명합니다.
+- [타임아웃 하나로 공급자 장애라고 부르지 않기로 했다](https://statpan.com/blog/single-timeout-is-not-outage-evidence/) (2026-07-22): 헬스체크 알림 하나가 뜨자마자 '공급자 장애'라고 결론 내리는 게 왜 위험한지, datapan-health가 그 결론에 어떤 조건을 걸었는지를 판단의 순서대로 적는다.
+- [기반은 오픈소스로 열고, 제품은 나중에 올린다](https://statpan.com/blog/open-source-foundation-layer/) (2026-07-18): gira와 datapan-cli, datapan-registry는 공개돼 있고 datapan과 그 안의 데이터는 아직 비공개다. 이 배치가 우연이 아니라 결정이라는 것과, 오픈소스에 진 빚, 아직 정리 못한 라이선스 공백까지 함께 적는다.
+- [이슈를 닫는 것과 일을 끝내는 것은 다르다](https://statpan.com/blog/closed-is-not-finished/) (2026-07-17): PR은 merge됐는데 라벨은 남아 있고, 이슈는 닫혔는데 근거는 흐릿하다. GitHub 작업 상태가 흩어지는 문제를 어떻게 판단했고, 왜 Gira라는 마무리 루프를 만들게 됐는지 그 순서를 따라간다.
+- [pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가](https://statpan.com/blog/pyjwt-rs-performance-optimization/) (2026-06-19): Python JWT 라이브러리를 Rust로 다시 만들면서 세운 두 가설 — Rust가 유리한 경계가 있는가, vibe coding으로 시작한 코드도 반복 확인만으로 실제 성능까지 갈 수 있는가 — 을 benchmark로 따라간 기록.
+- [LLM 이후, 이제는 Agent의 계보도를 그려야 한다](https://statpan.com/blog/llm-agentos-lineage/) (2026-05-16): ReAct에서 Tool Use, Memory, Planning, Multi-agent, Agent-Computer Interface를 거쳐 AgentOS까지 이어지는 기술적 서사를 정리한다.
