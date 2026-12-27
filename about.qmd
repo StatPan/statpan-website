@@ -80,4 +80,4 @@ StatPan 인프라와 개발 스택에 대한 자세한 내용은 [Technology](te
 ## 연락처
 
 - GitHub: [github.com/StatPan](https://github.com/StatPan)
-- Email: hello@statpan.com
+- 제품별 문의 안내: [statpan.com/blog/contact](https://statpan.com/blog/contact/) *(공식 이메일은 실제 수신 경로 개통 완료 후 게시합니다)*
