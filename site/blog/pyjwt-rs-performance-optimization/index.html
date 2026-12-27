@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="ko" class="wrap-break-words antialiased"> <head><!-- High Priority Global Metadata --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가 | StatPan Studio</title><meta name="generator" content="Astro v5.18.2"><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"><!-- Fonts --><link rel="preload" as="font" type="font/woff2" href="/_astro/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin="anonymous"><link rel="preload" as="font" type="font/woff2" href="/_astro/newsreader-latin-wght-normal.CCVVNp6i.woff2" crossorigin="anonymous"><!-- Low Priority Global Metadata --><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="sitemap" href="/sitemap-index.xml"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="RSS"><!-- Page Metadata --><link rel="canonical" href="https://statpan.com/blog/pyjwt-rs-performance-optimization/"><meta name="description" content="pyjwt-rs를 만들면서 세운 두 가설을 benchmark로 검증한 기록. RustCrypto에서 OpenSSL backend로 바꾼 이유, component benchmark로 병목을 좁힌 과정, v1.1.0 전후 수치를 다룬다."><!-- Open Graph / Facebook --><meta property="og:type" content="article"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="StatPan Studio"><meta property="og:url" content="https://statpan.com/blog/pyjwt-rs-performance-optimization/"><meta property="og:title" content="pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가 | StatPan Studio"><meta property="og:description" content="pyjwt-rs를 만들면서 세운 두 가설을 benchmark로 검증한 기록. RustCrypto에서 OpenSSL backend로 바꾼 이유, component benchmark로 병목을 좁힌 과정, v1.1.0 전후 수치를 다룬다."><meta property="og:image" content="https://statpan.com/images/og-image.png"><meta property="og:image:alt" content="StatPan Studio"><!-- X/Twitter --><meta name="twitter:card" content="summary_large_image"><meta name="twitter:url" content="https://statpan.com/blog/pyjwt-rs-performance-optimization/"><meta name="twitter:title" content="pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가 | StatPan Studio"><meta name="twitter:description" content="pyjwt-rs를 만들면서 세운 두 가설을 benchmark로 검증한 기록. RustCrypto에서 OpenSSL backend로 바꾼 이유, component benchmark로 병목을 좁힌 과정, v1.1.0 전후 수치를 다룬다."><meta name="twitter:image" content="https://statpan.com/images/og-image.png"><meta name="twitter:image:alt" content="StatPan Studio"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가","description":"pyjwt-rs를 만들면서 세운 두 가설을 benchmark로 검증한 기록. RustCrypto에서 OpenSSL backend로 바꾼 이유, component benchmark로 병목을 좁힌 과정, v1.1.0 전후 수치를 다룬다.","datePublished":"2026-06-19T00:00:00.000Z","dateModified":"2026-07-16T00:00:00.000Z","inLanguage":"ko","author":{"@type":"Organization","name":"StatPan Studio","url":"https://statpan.com/"},"publisher":{"@type":"Organization","name":"StatPan Studio","url":"https://statpan.com/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://statpan.com/blog/pyjwt-rs-performance-optimization/"},"keywords":["Rust","Python","JWT","성능 최적화","PyO3"]}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"StatPan Studio 홈","item":"https://statpan.com/"},{"@type":"ListItem","position":2,"name":"글","item":"https://statpan.com/blog/"},{"@type":"ListItem","position":3,"name":"pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가","item":"https://statpan.com/blog/pyjwt-rs-performance-optimization/"}]}</script><script async src="https://www.googletagmanager.com/gtag/js?id=G-T89ZMSEYS4"></script><script>(function(){const ga4Id = "G-T89ZMSEYS4";
+
+        (function () {
+          try {
+            if (localStorage.getItem('statpan_analytics_exclude') === '1') {
+              window['ga-disable-' + ga4Id] = true;
+            }
+          } catch {}
+
+          if (!window.__statpanGa4Init) {
+            window.__statpanGa4Init = true;
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+            window.gtag('js', new Date());
+            window.gtag('config', ga4Id, {
+              anonymize_ip: true,
+              allow_google_signals: false,
+              allow_ad_personalization_signals: false,
+              send_page_view: false
+            });
+          }
+
+          function classifyEntryChannel() {
+            try {
+              const params = new URLSearchParams(window.location.search);
+              const utmMedium = (params.get('utm_medium') || '').toLowerCase();
+              const utmSource = (params.get('utm_source') || '').toLowerCase();
+              const refParam = (params.get('ref') || '').toLowerCase();
+              const referrer = (document.referrer || '').toLowerCase();
+
+              if (utmSource.includes('cli') || utmMedium === 'cli' || refParam === 'cli') return 'cli_direct';
+              if (utmMedium === 'badge' || utmMedium === 'embed' || refParam === 'badge' || refParam === 'embed') return 'embed_badge';
+              if (utmMedium === 'partner' || utmMedium === 'edu' || refParam === 'edu' || refParam === 'partner') return 'partner_edu';
+
+              if (/(chatgpt\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)/.test(referrer) || utmMedium === 'ai_referral') {
+                return 'ai_referral';
+              }
+              if (/(google\.|search\.naver\.com|bing\.com|duckduckgo\.com|search\.daum\.net|yahoo\.com)/.test(referrer) || utmMedium === 'organic') {
+                return 'search';
+              }
+              if (/(threads\.net|x\.com|twitter\.com|linkedin\.com|facebook\.com|t\.co|youtube\.com|github\.com|reddit\.com|news\.ycombinator\.com|geeknews)/.test(referrer) || utmMedium === 'social' || utmMedium === 'referral') {
+                return 'social_share';
+              }
+              if (!referrer || referrer.indexOf(window.location.hostname.toLowerCase()) !== -1) {
+                return 'direct';
+              }
+              return 'social_share';
+            } catch {
+              return 'direct';
+            }
+          }
+
+          if (!window.__statpanGa4PageLoadBound) {
+            window.__statpanGa4PageLoadBound = true;
+            document.addEventListener('astro:page-load', function () {
+              const channel = window.__statpanEntryChannel || classifyEntryChannel();
+              window.__statpanEntryChannel = channel;
+              if (typeof window.gtag === 'function') {
+                window.gtag('event', 'page_view', {
+                  page_path: window.location.pathname,
+                  page_title: document.title,
+                  entry_channel: channel
+                });
+              }
+            });
+          }
+        })();
+      })();</script><script>(function(){const cfBeaconToken = "7eb93ccfbeb641ed92dbe86b5c31bd19";
+
+      (function () {
+        try {
+          if (localStorage.getItem('statpan_analytics_exclude') === '1') return;
+        } catch {}
+        if (window.__statpanCfBeaconInit) return;
+        window.__statpanCfBeaconInit = true;
+        var s = document.createElement('script');
+        s.defer = true;
+        s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        s.setAttribute('data-cf-beacon', JSON.stringify({ token: cfBeaconToken, spa: true }));
+        document.head.appendChild(s);
+      })();
+    })();</script><script>
+            try {
+                if (localStorage.theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch {}
+        </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.B1s6EZz0.js"></script><script src="/theme-toggle.js"></script><link rel="stylesheet" href="/_astro/_id_.e3UuugVh.css"></head> <body class="bg-main text-main"> <a href="#main-content" class="bg-main text-main border-main sr-only fixed top-3 left-3 z-50 rounded-full border px-4 py-2 text-sm font-medium focus:not-sr-only">
+본문으로 건너뛰기
+</a> <div class="flex min-h-screen flex-col px-4 md:px-8"> <nav class="relative pt-4 pb-10 sm:pt-7 sm:pb-14" aria-label="주요 메뉴" data-astro-cid-dmqpwcec> <div class="relative mx-auto flex w-full items-center justify-between gap-4 max-w-3xl" data-astro-cid-dmqpwcec> <div class="flex items-center gap-3 md:gap-8" data-astro-cid-dmqpwcec> <button type="button" class="menu-toggle relative z-30 -ml-1 flex h-8 w-8 cursor-pointer items-center justify-center md:hidden" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu-items" data-astro-cid-dmqpwcec> <span class="menu-toggle-icon relative h-px w-6 bg-current" data-astro-cid-dmqpwcec></span> </button> <a href="/" class="font-serif text-lg font-medium tracking-tight whitespace-nowrap hover:underline hover:underline-offset-4 sm:text-xl" data-astro-cid-dmqpwcec> StatPan Studio </a> <ul id="menu-items" class="menu max-md:bg-main max-md:border-main flex items-center gap-5 max-md:absolute max-md:-top-2 max-md:-left-2 max-md:z-20 max-md:min-w-52 max-md:flex-col max-md:items-start max-md:gap-1 max-md:rounded-md max-md:border max-md:border-dashed max-md:px-4 max-md:pt-14 max-md:pb-6 max-md:shadow-lg" data-astro-cid-dmqpwcec> <li class="py-1" data-astro-cid-dmqpwcec> <a class="text-main font-serif text-lg hover:underline hover:decoration-1 hover:underline-offset-4 md:text-base" href="/" data-astro-cid-dmqpwcec="true"> 홈 </a> </li><li class="py-1" data-astro-cid-dmqpwcec> <a class="text-main font-serif text-lg hover:underline hover:decoration-1 hover:underline-offset-4 md:text-base" href="/products/" data-astro-cid-dmqpwcec="true"> 제품 </a> </li><li class="py-1" data-astro-cid-dmqpwcec> <a class="text-main font-serif text-lg hover:underline hover:decoration-1 hover:underline-offset-4 md:text-base" href="/macro/" data-astro-cid-dmqpwcec="true"> 지표 </a> </li><li class="py-1" data-astro-cid-dmqpwcec> <a class="text-main font-serif text-lg hover:underline hover:decoration-1 hover:underline-offset-4 md:text-base" href="/blog/" data-astro-cid-dmqpwcec="true"> 블로그 </a> </li><li class="py-1" data-astro-cid-dmqpwcec> <a class="text-main font-serif text-lg hover:underline hover:decoration-1 hover:underline-offset-4 md:text-base" href="/about/" data-astro-cid-dmqpwcec="true"> 소개 </a> </li><li class="py-1" data-astro-cid-dmqpwcec> <a class="text-main font-serif text-lg hover:underline hover:decoration-1 hover:underline-offset-4 md:text-base" href="/contact/" data-astro-cid-dmqpwcec="true"> 문의 </a> </li> </ul> </div> <div class="relative z-10 shrink-0" data-astro-cid-dmqpwcec> <button id="theme-toggle" type="button" data-theme-toggle class="border-main/30 hover:border-main inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors" aria-label="주간/야간 모드 전환" aria-pressed="false"> <span class="bg-studio-accent inline-block h-2 w-2 rounded-full" aria-hidden="true"></span> <span data-theme-label>주간</span> </button> </div> </div> </nav>  <script type="module">function t(){const n=document.querySelector(".menu"),e=document.querySelector(".menu-toggle");!n||!e||e.getAttribute("data-bound")==="true"||(e.setAttribute("data-bound","true"),e.addEventListener("click",()=>{const a=e.getAttribute("aria-expanded")==="true";e.classList.toggle("is-active"),e.setAttribute("aria-expanded",a?"false":"true"),e.setAttribute("aria-label",a?"메뉴 열기":"메뉴 닫기"),n.classList.toggle("is-visible")}))}t();document.addEventListener("astro:page-load",t);document.addEventListener("astro:after-swap",t);</script>  <main id="main-content" class="mx-auto w-full grow max-w-3xl">  <article class="mb-16 sm:mb-24" data-article-root data-article-title="pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가" data-article-url="https://statpan.com/blog/pyjwt-rs-performance-optimization/"> <header class="mb-8"> <h1 class="font-serif text-3xl leading-tight font-medium sm:text-5xl sm:leading-tight">pyjwt-rs: JWT 처리를 Rust로 옮기면 정말 빨라지는가</h1> <div class="mt-4 text-sm"> <time datetime="2026-06-19T00:00:00.000Z"> 2026년 6월 19일 </time>  <span>
+(수정: <time datetime="2026-07-16T00:00:00.000Z"> 2026년 7월 16일 </time>)
+</span>  </div>  </header> <div class="prose sm:prose-lg max-w-none" data-article-body> <p>Python 웹 서비스에서 인증 경로는 요청마다 반복된다. 그 안에는 JWT 문자열 처리, JSON 파싱, key parse, signature 검증이 겹겹이 쌓여 있다. 라이브러리를 새로 만들고 싶어서 시작한 일이 아니었다. 이 반복 구조를 볼 때마다 “여기 어딘가는 Rust로 옮기면 이득이 있을 것 같다”는 생각이 계속 들었고, 그 감을 실제로 확인해보기로 했다.</p>
+<p>그렇게 나온 게 <code>pyjwt-rs</code>다. PyJWT와 호환되는 API를 갖춘, Rust로 구현한 Python JWT 라이브러리다. 사용법은 <code>import jwt_rs as jwt</code>로 기존 PyJWT를 쓰던 자리에 그대로 넣을 수 있게 맞췄다.</p>
+<h2 id="이-글이-확인하려는-두-가지">이 글이 확인하려는 두 가지</h2>
+<p>이 프로젝트를 시작할 때 확인하고 싶었던 건 두 가지였다.</p>
+<p>첫째, Python의 JWT 처리에서 Rust가 성능상 유리하게 들어갈 지점이 실제로 있는가. JWT는 요청마다 반복되고, 그 안에 key parse, JSON, signature 검증이 섞여 있어서 Rust가 유리한 지점과 FFI 때문에 손해 볼 지점이 함께 있을 후보라고 봤다.</p>
+<p>둘째, vibe coding으로 빠르게 만든 구현 후보를 반복 확인만으로 실제 성능 개선까지 끌고 갈 수 있는가. Rust 코드를 Python 모듈로 노출해 주는 PyO3 바인딩, 알고리즘 레지스트리, 테스트, benchmark 스크립트를 AI-assisted coding으로 빠르게 작성했는데, 이렇게 나온 코드를 얼마나 믿고 써도 되는지가 궁금했다.</p>
+<p>두 가설 모두 “Rust로 옮기면 빠르다”, “AI로 짜면 빠르게 완성된다” 같은 넓은 선언으로 답할 수 있는 문제가 아니었다. 그래서 이 글은 benchmark 수치와 그 수치가 만든 결정을 순서대로 따라간다.</p>
+<h2 id="jwt-처리에서-반복되는-것">JWT 처리에서 반복되는 것</h2>
+<p>JWT는 대략 <code>header.payload.signature</code> 세 부분으로 구성된다. <code>encode</code>는 header와 payload를 만들고 서명해서 하나의 문자열로 붙인다. <code>decode</code>는 그 문자열을 세 부분으로 나누고, 서명을 검증하고, <code>exp</code>나 <code>iat</code> 같은 claim을 확인한다.</p>
+<p>이 처리 비용은 알고리즘마다 다르다. HMAC 계열(HS256)은 대칭키 연산이라 가볍다. 반면 RSA(RS256), ECDSA(ES256), EdDSA는 공개키 연산과 key 파싱 비용이 붙어서 상대적으로 무겁다. 그래서 “JWT가 빨라졌다”는 말은 의미가 없다. 어떤 알고리즘의 어떤 경로가 빨라졌는지를 따로 봐야 했고, 그보다 먼저 Rust로 옮기는 선택 자체가 항상 이득인지도 확인해야 했다.</p>
+<h2 id="ffi를-먼저-의심한-이유">FFI를 먼저 의심한 이유</h2>
+<p>Rust로 옮기는 게 항상 이득은 아니다. Python에서 Rust 함수를 호출할 때는 FFI(Foreign Function Interface) 경계를 오가야 하고, 이 경계를 건널 때마다 인자 변환, 타입 체크, GIL 처리 같은 비용이 붙는다. 작은 함수를 자주 건너뛰는 방식으로 Rust를 쓰면 이 왕복 비용이 native code로 얻는 이득을 다 깎아먹을 수 있다.</p>
+<p>그래서 Rust가 유리한 후보는 “작은 함수를 자주 건너뛰는 곳”이 아니라 “큰 처리 묶음을 Rust 안에서 한 번에 끝낼 수 있는 곳”이라고 판단했다. JWT encode/decode처럼 key parse부터 signature 검증까지 한 흐름으로 묶을 수 있는 작업은 이 조건에 맞아 보였는데, 이 판단을 실제로 재보려면 먼저 그 측정에 쓸 코드부터 믿을 수 있어야 했다.</p>
+<h2 id="vibe-coding을-확인-절차로-다루기">vibe coding을 확인 절차로 다루기</h2>
+<p><code>pyjwt-rs</code>의 PyO3 바인딩, 알고리즘 레지스트리, 초기 테스트 코드 상당 부분은 AI-assisted coding, 이른바 vibe coding으로 빠르게 작성했다. 이 자체는 문제가 아니다. 문제는 빠르게 만든 코드를 그대로 믿을 근거가 없다는 점이다.</p>
+<p>그래서 vibe coding으로 만든 코드가 실제로 쓸 만한지 가르는 장치로 세 가지를 뒀다.</p>
+<ul>
+<li><strong>같은 API benchmark</strong>: PyJWT와 완전히 동일한 함수 시그니처로 알고리즘별 encode/decode 속도를 재는 <code>benchmark_same_api.py</code>.</li>
+<li><strong>component benchmark</strong>: decode 내부를 <code>load</code>, <code>verify_only</code>, <code>decode</code> 단계로 쪼개 어디서 비용이 발생하는지 보는 <code>benchmark_decode_components.py</code>.</li>
+<li><strong>compatibility checklist + test suite</strong>: PyJWT 2.12.1을 기준으로 동작을 맞추고, 어긋나는 부분을 남겨두는 <code>COMPATIBILITY_CHECKLIST.md</code>와 테스트.</li>
+</ul>
+<p>이 세 장치가 있어야 vibe coding으로 만든 코드를 “일단 짠 것”에서 “측정으로 확인한 것”으로 바꿀 수 있다고 봤다.</p>
+<h2 id="첫-benchmark-좋은-값과-나쁜-값이-같이-나왔다">첫 benchmark: 좋은 값과 나쁜 값이 같이 나왔다</h2>
+<p>OpenSSL backend로 전환하기 전, 커밋 <code>1347c1b</code> 시점의 README에 남은 같은 API benchmark 결과는 이랬다.</p>
+<table>
+<thead>
+<tr>
+<th>알고리즘</th>
+<th>encode</th>
+<th>decode</th>
+<th>decode_complete</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HS256</td>
+<td>0.32x</td>
+<td>0.29x</td>
+<td>0.28x</td>
+</tr>
+<tr>
+<td>RS256</td>
+<td>56.60x</td>
+<td>0.88x</td>
+<td>0.90x</td>
+</tr>
+<tr>
+<td>ES256</td>
+<td>1.49x</td>
+<td>1.15x</td>
+<td>1.11x</td>
+</tr>
+<tr>
+<td>EdDSA</td>
+<td>1.21x</td>
+<td>0.89x</td>
+<td>0.88x</td>
+</tr>
+</tbody>
+</table>
+<p>RS256 encode는 이미 PyJWT보다 56.60배 빨랐다. 하지만 HS256은 encode, decode 모두 PyJWT보다 느렸고, RS256과 EdDSA의 decode 경로도 1.0x를 밑돌았다. 앞서 “여기 어딘가는 Rust로 옮기면 이득이 있을 것 같다”고 봤던 처지에서는 반가운 결과보다 당혹스러운 결과가 먼저 눈에 들어왔다. “Rust로 옮기면 빠르다”는 감이 반은 맞고 반은 틀린 상태로 나온 셈이다.</p>
+<p>이 표를 보고 알게 된 건, RustCrypto 계열 crate(<code>jsonwebtoken</code> 등 순수 Rust crypto 구현)를 그대로 쓰는 조합이 항상 PyJWT + <code>cryptography</code>(내부적으로 OpenSSL을 쓴다)보다 빠르지는 않다는 사실이었다. 특히 HMAC처럼 가벼운 연산에서는 FFI 경계를 오가는 비용이 RustCrypto 구현이 아낀 비용보다 커 보였다.</p>
+<h2 id="rustcrypto-대신-rust-안에서-openssl을-쓰기로-한-이유">RustCrypto 대신 Rust 안에서 OpenSSL을 쓰기로 한 이유</h2>
+<p>이 표를 보고 언어를 바꾸는 것 자체가 답이 아니라는 걸 확인했다. 그래서 Rust 코드 안에서 순수 RustCrypto crate 대신 OpenSSL backend를 호출하는 방향으로 방향을 바꿨다. Rust는 파싱과 흐름 제어, FFI 경계 관리를 맡고, 실제 서명/검증 연산은 검증된 OpenSSL 구현에 맡기는 구조다.</p>
+<p>이 결정은 “Rust가 빠르다”가 아니라 “어떤 backend를 어디서 호출하느냐가 빠르다”로 판단 기준을 옮긴 것이다. 그렇다면 backend를 바꾼 뒤 decode 경로는 실제로 얼마나 가벼워졌을까.</p>
+<h2 id="decode를-component로-쪼개-본-이유">decode를 component로 쪼개 본 이유</h2>
+<p>backend를 바꾼 뒤에도 decode 경로가 왜 여전히 무거운지는 알고리즘별 encode/decode 숫자만으로는 보이지 않았다. 그래서 decode 내부를 <code>load</code>(key 준비), <code>verify_only</code>(서명 검증), <code>decode</code>(전체 decode) 세 단계로 쪼개 각각 시간을 쟀다.</p>
+<p>당시 DEVLOG에 남긴 component-level 측정은 이랬다. RS256은 <code>load</code> 약 10µs, <code>verify_only</code> 약 22µs, <code>decode</code> 약 60µs였고, HS256은 <code>load</code> 약 7µs, <code>verify_only</code> 약 19µs, <code>decode</code> 약 50µs였다.</p>
+<p>RS256은 <code>verify_only</code>(22µs)가 <code>load</code>(10µs)보다 크긴 하지만, 전체 <code>decode</code>(60µs)는 그 둘을 합친 것보다 훨씬 크다. 즉 비용의 상당 부분이 서명 검증 자체가 아니라 segment 분리, payload decode, claim 검증 같은 decode 흐름 전체에 퍼져 있다는 뜻이었다. HS256도 마찬가지로 <code>verify_only</code>가 가벼운데도 <code>decode</code>가 무거운 걸 보면, HMAC은 연산 자체보다 Python/Rust 경계를 오가는 호출 구조의 비용이 크게 보였다.</p>
+<p>이 분해 결과가 다음에 손댈 곳의 순서를 정했다. 서명 검증 알고리즘이 아니라, decode 흐름 전체를 얼마나 적은 FFI 왕복으로 묶어낼 수 있는지가 v1.1.0에서 실제로 손댈 지점이었다.</p>
+<h2 id="v110에서-바꾼-것들">v1.1.0에서 바꾼 것들</h2>
+<p>CHANGELOG v1.1.0에 따르면 이번 성능 개선 작업은 네 가지로 이뤄졌다.</p>
+<ul>
+<li><strong>direct HMAC backend</strong>: HS256처럼 가벼운 연산에서 불필요한 중간 계층을 걷어내고 OpenSSL HMAC을 직접 호출하도록 바꿨다. component benchmark에서 HS256의 <code>decode</code>가 <code>verify_only</code>보다 훨씬 무거웠던 문제에 대응한다.</li>
+<li><strong>raw-bytes sign/verify 경로</strong>: 서명 데이터를 Python 객체로 몇 번씩 왕복시키지 않고 raw bytes로 바로 주고받게 했다. FFI 경계를 오갈 때마다 붙는 변환 비용을 줄이는 방향이다.</li>
+<li><strong>one-shot FFI encode/decode</strong>: encode/decode 전체를 Rust 쪽에서 한 번의 호출로 끝내도록 묶었다. component benchmark가 보여준 “decode 전체 비용이 verify_only보다 훨씬 크다”는 문제, 즉 흐름 전체에 퍼진 비용을 줄이기 위한 변경이다.</li>
+<li><strong>release profile 튜닝</strong>: 릴리스 빌드 설정을 조정해 최적화 수준을 끌어올렸다.</li>
+</ul>
+<p>이 네 가지는 각각 다른 문제에 대응한다. direct HMAC backend와 raw-bytes 경로는 HS256처럼 가벼운 알고리즘에서 커 보였던 FFI 왕복 비용을, one-shot FFI 경로는 RS256 decode에서 나타난 흐름 전체 비용을 겨냥했다.</p>
+<h2 id="전후-수치와-현재-수치">전후 수치와 현재 수치</h2>
+<p><code>uv run python scripts/benchmark_same_api.py --iterations 80 --warmup 10</code>을 2026-07-03에 로컬 재검증한 결과는 이렇다.</p>
+<table>
+<thead>
+<tr>
+<th>알고리즘·경로</th>
+<th>PyJWT 평균</th>
+<th>jwt_rs 평균</th>
+<th>배수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HS256 encode</td>
+<td>19µs</td>
+<td>13µs</td>
+<td>1.45x</td>
+</tr>
+<tr>
+<td>HS256 decode</td>
+<td>15µs</td>
+<td>8µs</td>
+<td>1.77x</td>
+</tr>
+<tr>
+<td>RS256 encode</td>
+<td>31.17ms</td>
+<td>0.52ms</td>
+<td>59.43x</td>
+</tr>
+<tr>
+<td>RS256 decode</td>
+<td>70µs</td>
+<td>27µs</td>
+<td>2.58x</td>
+</tr>
+<tr>
+<td>ES256 encode</td>
+<td>94µs</td>
+<td>33µs</td>
+<td>2.83x</td>
+</tr>
+<tr>
+<td>ES256 decode</td>
+<td>110µs</td>
+<td>59µs</td>
+<td>1.86x</td>
+</tr>
+<tr>
+<td>EdDSA encode</td>
+<td>79µs</td>
+<td>51µs</td>
+<td>1.56x</td>
+</tr>
+<tr>
+<td>EdDSA decode</td>
+<td>112µs</td>
+<td>100µs</td>
+<td>1.12x</td>
+</tr>
+</tbody>
+</table>
+<p>첫 benchmark에서 PyJWT보다 느렸던 HS256 encode(0.32x)와 decode(0.29x)는 이번 재검증에서 각각 1.45x, 1.77x로 뒤집혔다. RS256 decode도 0.88x에서 2.58x로 방향이 바뀌었다. RS256 encode는 처음부터 강했던 경로답게 이번에도 59.43x로 여전히 가장 큰 배수를 유지했다. 다만 EdDSA decode는 1.12x로, 다른 경로에 비해 개선 폭이 작다.</p>
+<p>2026-06-19 로컬 검증에서는 같은 벤치마크가 RS256 decode <code>2.15x</code>를 기록했는데, 2026-07-03 재검증에서는 <code>2.58x</code>가 나왔다. 이 차이는 회귀가 아니라 같은 머신에서 반복 측정할 때 생기는 실행 편차로 본다.</p>
+<p>이 표에서 확인한 건 “Rust로 옮겨서 빨라졌다”가 아니라 “병목을 재고 backend와 경로를 다시 고른 뒤 빨라졌다”는 쪽이다. 첫 benchmark 단계에서 backend를 바꾸지 않고 언어만 Rust로 유지했다면 HS256과 decode 경로의 역전은 일어나지 않았을 것이다.</p>
+<h2 id="어디까지-말할-수-있나">어디까지 말할 수 있나</h2>
+<p><code>pyjwt-rs</code>는 PyPI 기준 아직 <code>Development Status :: 4 - Beta</code>다. 테스트는 로컬에서 324개가 통과했고, README에 기록된 값과도 같다. 하지만 compatibility checklist에는 key 길이 강제, PyJWK native key 노출, PyJWKSet의 사용 불가 key 처리, 네트워크 에러 표면 쪽에 아직 부분적으로 남은 gap이 있다.</p>
+<p>그래서 이 프로젝트는 아직 완성된 PyJWT 대체재가 아니라 측정 중인 실험으로 둔다. <code>59.43x</code>는 RS256 encode 경로에 한정된 수치이고, 다른 경로까지 같은 배수로 읽을 수는 없다. EdDSA decode처럼 아직 1.12x에 머무는 경로도 있다.</p>
+<p>두 가설에 대한 답은 이렇다. 첫째, Rust가 유리한 경계는 실제로 있었지만 그 경계는 언어 자체가 아니라 backend 선택과 FFI 호출 묶음 단위에서 갈렸다. 둘째, vibe coding으로 시작한 구현도 같은 API benchmark, component benchmark, compatibility checklist라는 반복 확인을 통과시키면 실제 성능 개선으로 이어질 수 있었다. 다만 그 확인 절차가 없었다면 첫 benchmark의 실패한 절반을 놓쳤을 것이다.</p>
+<p>여기서 재사용할 수 있는 규칙 하나는, 성능이나 구현 방식에 대한 판단은 그 자체로 넓게 선언하지 않고 항상 측정 단위와 검증 장치 안에서만 말해야 한다는 것이다. “Rust라서 빠르다”가 아니라 “이 backend와 이 호출 경로에서 빠르다”고 말해야 다음 번 병목도 같은 방식으로 찾을 수 있다.</p> </div> <div class="mt-8 flex flex-wrap items-center justify-between gap-6 text-sm sm:mt-12 sm:text-base" data-article-end> <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm"> <a class="text-main hover:underline" href="/tags/rust">
+#Rust </a><a class="text-main hover:underline" href="/tags/python">
+#Python </a><a class="text-main hover:underline" href="/tags/jwt">
+#JWT </a><a class="text-main hover:underline" href="/tags/성능-최적화">
+#성능 최적화 </a><a class="text-main hover:underline" href="/tags/pyo3">
+#PyO3 </a> </div> <button class="inline-flex items-center justify-center px-6 py-2 font-serif leading-tight italic text-main bg-transparent border border-main rounded-full transition-colors hover:bg-muted cursor-pointer copy-url-button" aria-label="링크 복사" data-url="https://statpan.com/blog/pyjwt-rs-performance-optimization/" data-tooltip-default="링크 복사" data-tooltip-success="복사됨">공유</button> </div> </article> <aside class="border-main my-12 border-t border-b border-dashed py-6 sm:my-16 sm:py-8" aria-label="관련 제품 안내"> <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"> <div> <h2 class="font-serif text-lg font-medium sm:text-xl">StatPan 제품 및 공개 도구 보기</h2> <p class="mt-2 text-sm leading-relaxed sm:text-base">Leginote, Datapan, Camping Planner, Gira의 공식 가이드와 오픈소스 저장소를 확인할 수 있습니다.</p> </div> <a href="/products/" class="inline-flex items-center justify-center px-6 py-2 font-serif leading-tight italic text-main bg-transparent border border-main rounded-full transition-colors hover:bg-muted shrink-0" data-product-cta="true" data-product="statpan-blog" data-surface="article_footer" data-cta-type="view_products">전체 제품 보기</a> </div> </aside> <div class="my-16 sm:my-24"> <h2 class="mb-12 font-serif text-xl italic sm:mb-16 sm:text-2xl">다음 글</h2> <a class="group flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8 mb-10 sm:mb-12" href="/blog/closed-is-not-finished/"> <img src="/_astro/gira-workflow-lifecycle.DjdJ6lnH_Zv7PqW.svg" alt="GitHub 조작과 Gira 작업 생명주기를 비교한 다이어그램" loading="lazy" fetchpriority="auto" decoding="async" width="352" height="264" class="aspect-[4/3] w-full rounded-md object-cover sm:w-44 sm:shrink-0"> <div class="grow"> <h3 class="font-serif text-xl leading-tight font-medium group-hover:underline group-hover:decoration-dashed group-hover:decoration-1 group-hover:underline-offset-4 sm:text-2xl">이슈를 닫는 것과 일을 끝내는 것은 다르다</h3> <div class="mt-1 text-sm leading-normal"> <time datetime="2026-07-17T00:00:00.000Z"> 2026년 7월 17일 </time>  <span>
+(수정: <time datetime="2026-07-17T00:00:00.000Z"> 2026년 7월 17일 </time>)
+</span>  </div> <div class="mt-3 text-sm leading-normal">PR은 merge됐는데 라벨은 남아 있고, 이슈는 닫혔는데 근거는 흐릿하다. GitHub 작업 상태가 흩어지는 문제를 어떻게 판단했고, 왜 Gira라는 마무리 루프를 만들게 됐는지 그 순서를 따라간다.</div> </div> <div class="hidden font-serif italic opacity-0 transition group-hover:opacity-100 sm:inline-flex sm:shrink-0 sm:items-center sm:gap-1">
+글 읽기 <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M4.286 12c0-0.533 0.432-0.964 0.964-0.964v0h11.172l-4.14-4.138c-0.175-0.175-0.283-0.416-0.283-0.683 0-0.533 0.432-0.965 0.965-0.965 0.267 0 0.508 0.108 0.683 0.283v0l5.785 5.785c0.175 0.175 0.283 0.416 0.283 0.683s-0.108 0.508-0.283 0.683l-5.785 5.785c-0.175 0.175-0.416 0.283-0.683 0.283-0.533 0-0.965-0.432-0.965-0.965 0-0.267 0.108-0.508 0.283-0.683v0l4.14-4.138h-11.172c-0.533 0-0.964-0.432-0.964-0.964v0z"></path></svg> </div> </a> <a class="group flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8 mb-10 sm:mb-12" href="/blog/llm-agentos-lineage/"> <img src="/_astro/agentos-lineage.BPP_WEPb_Zv7PqW.svg" alt="LLM agent research lineage from ReAct to AgentOS" loading="lazy" fetchpriority="auto" decoding="async" width="352" height="264" class="aspect-[4/3] w-full rounded-md object-cover sm:w-44 sm:shrink-0"> <div class="grow"> <h3 class="font-serif text-xl leading-tight font-medium group-hover:underline group-hover:decoration-dashed group-hover:decoration-1 group-hover:underline-offset-4 sm:text-2xl">LLM 이후, 이제는 Agent의 계보도를 그려야 한다</h3> <div class="mt-1 text-sm leading-normal"> <time datetime="2026-05-16T00:00:00.000Z"> 2026년 5월 16일 </time>  <span>
+(수정: <time datetime="2026-05-16T00:00:00.000Z"> 2026년 5월 16일 </time>)
+</span>  </div> <div class="mt-3 text-sm leading-normal">ReAct에서 Tool Use, Memory, Planning, Multi-agent, Agent-Computer Interface를 거쳐 AgentOS까지 이어지는 기술적 서사를 정리한다.</div> </div> <div class="hidden font-serif italic opacity-0 transition group-hover:opacity-100 sm:inline-flex sm:shrink-0 sm:items-center sm:gap-1">
+글 읽기 <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M4.286 12c0-0.533 0.432-0.964 0.964-0.964v0h11.172l-4.14-4.138c-0.175-0.175-0.283-0.416-0.283-0.683 0-0.533 0.432-0.965 0.965-0.965 0.267 0 0.508 0.108 0.683 0.283v0l5.785 5.785c0.175 0.175 0.283 0.416 0.283 0.683s-0.108 0.508-0.283 0.683l-5.785 5.785c-0.175 0.175-0.416 0.283-0.683 0.283-0.533 0-0.965-0.432-0.965-0.965 0-0.267 0.108-0.508 0.283-0.683v0l4.14-4.138h-11.172c-0.533 0-0.964-0.432-0.964-0.964v0z"></path></svg> </div> </a> </div>  </main> <footer class="mx-auto w-full pt-12 pb-10 sm:pt-20 sm:pb-14 max-w-3xl"> <nav class="mb-4 flex flex-wrap gap-x-5 gap-y-2" aria-label="하단 메뉴"> <a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/products/"> 제품 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/macro/"> 지표 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/projects/"> 오픈소스 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/blog/"> 블로그 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/tags/"> 태그 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/about/"> 소개 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/contact/"> 문의 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/terms/"> 운영 원칙 </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/rss.xml"> RSS </a><a class="font-serif text-sm hover:underline hover:underline-offset-2 sm:text-base" href="/llms.txt"> llms.txt </a> </nav> <div class="border-main/30 flex flex-col gap-4 border-t border-dashed pt-6 sm:flex-row-reverse sm:items-center sm:justify-between"> <div class="flex flex-wrap gap-x-4 gap-y-1"> <a class="inline-flex items-center justify-center text-sm hover:underline hover:underline-offset-2" href="https://github.com/StatPan" target="_blank" rel="noopener noreferrer"> GitHub </a> </div> <p class="text-muted text-sm">
+&copy; 2026 <a class="text-main hover:underline hover:underline-offset-2" href="/">StatPan Studio</a>.
+</p> </div> </footer> </div> <script>
+    document.addEventListener('astro:page-load', () => {
+        function sendAnalyticsEvent(eventName, eventPayload) {
+            const payload = {
+                page_path: window.location.pathname,
+                entry_channel: window.__statpanEntryChannel || 'direct',
+                ...eventPayload
+            };
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({ event: eventName, ...payload });
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', eventName, payload);
+            }
+        }
+
+        document.querySelectorAll('[data-product-cta]').forEach((el) => {
+            if (el.dataset.ctaBound === 'true') return;
+            el.dataset.ctaBound = 'true';
+            el.addEventListener('click', () => {
+                let destinationHost = window.location.hostname;
+                if (el instanceof HTMLAnchorElement && el.href) {
+                    try {
+                        destinationHost = new URL(el.href, window.location.href).hostname;
+                    } catch {
+                        // keep fallback host
+                    }
+                }
+                sendAnalyticsEvent('product_cta_click', {
+                    product: el.getAttribute('data-product') || 'unknown',
+                    surface: el.getAttribute('data-surface') || 'unknown',
+                    cta_type: el.getAttribute('data-cta-type') || 'unknown',
+                    destination_host: destinationHost
+                });
+            });
+        });
+
+        document.querySelectorAll('[data-waitlist-cta]').forEach((el) => {
+            if (el.dataset.waitlistBound === 'true') return;
+            el.dataset.waitlistBound = 'true';
+            el.addEventListener('click', () => {
+                sendAnalyticsEvent('waitlist_click', {
+                    product: el.getAttribute('data-product') || 'unknown',
+                    surface: el.getAttribute('data-surface') || 'unknown',
+                    cta_type: el.getAttribute('data-cta-type') || 'waitlist'
+                });
+            });
+        });
+
+        document.querySelectorAll('a[href]').forEach((link) => {
+            if (link.dataset.raBound === 'true') return;
+            link.dataset.raBound = 'true';
+            link.addEventListener('click', () => {
+                let targetUrl;
+                try {
+                    targetUrl = new URL(link.href, window.location.href);
+                } catch {
+                    return;
+                }
+                if (targetUrl.origin === window.location.origin) return;
+                sendAnalyticsEvent('external_link_click', {
+                    link_url: targetUrl.href,
+                    link_domain: targetUrl.hostname,
+                    link_text: link.textContent?.trim() || targetUrl.href
+                });
+            });
+        });
+
+        const articleRoot = document.querySelector('[data-article-root]');
+        const guideRoot = document.querySelector('[data-guide-root]');
+        const trackedRoot = articleRoot || guideRoot;
+        const articleBody = document.querySelector('[data-article-body]');
+        const articleEnd = document.querySelector('[data-article-end]');
+        if (!trackedRoot || !articleBody) return;
+
+        if (window.statpanReadingAnalytics?.path !== window.location.pathname) {
+            window.statpanReadingAnalytics?.endObserver?.disconnect?.();
+            window.statpanReadingAnalytics?.activityController?.abort?.();
+            window.clearInterval(window.statpanReadingAnalytics?.activeTimer);
+            window.statpanReadingAnalytics = null;
+        }
+
+        const articleTitle = trackedRoot.getAttribute('data-article-title') || document.title;
+        const articleUrl = trackedRoot.getAttribute('data-article-url') || window.location.href;
+        const guideProduct = guideRoot?.getAttribute('data-product') || '';
+        const guideSlug = guideRoot?.getAttribute('data-guide-slug') || '';
+
+        const state = window.statpanReadingAnalytics || {
+            path: window.location.pathname,
+            sentDepths: new Set(),
+            sentActiveTimes: new Set(),
+            articleEndSent: false,
+            guideReadSent: false,
+            endObserver: null,
+            activityController: null,
+            activeTimer: null,
+            activeSeconds: 0,
+            lastActiveAt: Date.now(),
+            lastTickAt: Date.now()
+        };
+        window.statpanReadingAnalytics = state;
+
+        const sendReadingEvent = (eventName, extra = {}) =>
+            sendAnalyticsEvent(eventName, { article_title: articleTitle, article_url: articleUrl, ...extra });
+
+        const maybeSendGuideRead = () => {
+            if (!guideRoot || state.guideReadSent || !guideProduct || !guideSlug) return;
+            state.guideReadSent = true;
+            sendAnalyticsEvent('guide_read', {
+                product: guideProduct,
+                guide_slug: guideSlug
+            });
+        };
+
+        const depthThresholds = [25, 50, 75, 90];
+        const activeTimeThresholds = [15, 30, 60, 120];
+        const activeWindowMs = 15000;
+
+        const checkScrollDepth = () => {
+            const rect = articleBody.getBoundingClientRect();
+            const height = Math.max(articleBody.scrollHeight, rect.height);
+            if (height <= 0) return;
+            const progress = Math.max(0, Math.min(100, Math.floor(((window.innerHeight - rect.top) / height) * 100)));
+            depthThresholds.forEach((threshold) => {
+                if (progress >= threshold && !state.sentDepths.has(threshold)) {
+                    state.sentDepths.add(threshold);
+                    sendReadingEvent('scroll_depth', { scroll_depth_percent: threshold });
+                    if (threshold >= 75) {
+                        maybeSendGuideRead();
+                    }
+                }
+            });
+        };
+
+        const markActive = () => {
+            state.lastActiveAt = Date.now();
+        };
+
+        const checkActiveReadTime = () => {
+            const now = Date.now();
+            const elapsed = Math.max(0, now - (state.lastTickAt || now));
+            state.lastTickAt = now;
+            if (document.visibilityState !== 'visible' || now - state.lastActiveAt > activeWindowMs) return;
+            state.activeSeconds += elapsed / 1000;
+            activeTimeThresholds.forEach((threshold) => {
+                if (state.activeSeconds >= threshold && !state.sentActiveTimes.has(threshold)) {
+                    state.sentActiveTimes.add(threshold);
+                    sendReadingEvent('active_read_time', { active_read_time_seconds: threshold });
+                    if (threshold >= 60) {
+                        maybeSendGuideRead();
+                    }
+                }
+            });
+        };
+
+        checkScrollDepth();
+        window.addEventListener('scroll', () => window.requestAnimationFrame(checkScrollDepth), { passive: true });
+
+        if (articleEnd && !state.articleEndSent) {
+            state.endObserver?.disconnect?.();
+            state.endObserver = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting && !state.articleEndSent) {
+                            state.articleEndSent = true;
+                            sendReadingEvent('article_end_reached');
+                            state.endObserver?.disconnect?.();
+                        }
+                    });
+                },
+                { threshold: 0.1 }
+            );
+            state.endObserver.observe(articleEnd);
+        }
+
+        if (!state.activityController) {
+            state.activityController = new AbortController();
+            const opts = { passive: true, signal: state.activityController.signal };
+            ['scroll', 'click', 'keydown', 'pointerdown', 'touchstart'].forEach((eventName) =>
+                document.addEventListener(eventName, markActive, opts)
+            );
+            window.addEventListener('focus', markActive, { signal: state.activityController.signal });
+        }
+
+        if (!state.activeTimer) {
+            markActive();
+            state.lastTickAt = Date.now();
+            state.activeTimer = window.setInterval(checkActiveReadTime, 1000);
+        }
+    });
+</script> </body></html> <script type="module">document.addEventListener("astro:page-load",()=>{const t=document.querySelector(".copy-url-button");t?.addEventListener("click",async()=>{await a(t)});async function a(e){let n=e.getAttribute("data-url")||"",r=e.innerText;await navigator.clipboard.writeText(n),e.innerText="복사됨",setTimeout(()=>{e.innerText=r},2500)}});</script>

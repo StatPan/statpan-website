@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">Agent harnesses and the kernel boundary question</title>
+  <desc id="desc">A diagram showing product harnesses producing recurring control primitives that lead to the question of a stable kernel boundary.</desc>
+  <rect width="1200" height="675" fill="#f5f3ee"/>
+  <rect x="64" y="54" width="1072" height="567" rx="28" fill="#ffffff" stroke="#d7d1c6" stroke-width="2"/>
+
+  <g font-family="Inter, Arial, sans-serif">
+    <text x="104" y="124" font-size="42" font-weight="700" fill="#202020">Agent harnesses are becoming control systems</text>
+    <text x="106" y="164" font-size="22" fill="#66615a">The product surface changes, but the same operating primitives keep appearing.</text>
+
+    <g font-size="19" font-weight="700">
+      <rect x="104" y="226" width="205" height="58" rx="14" fill="#e8eef3" stroke="#b7c5d1"/>
+      <text x="132" y="262" fill="#202020">Claude Code</text>
+
+      <rect x="104" y="303" width="205" height="58" rx="14" fill="#e8eef3" stroke="#b7c5d1"/>
+      <text x="132" y="339" fill="#202020">OpenHands</text>
+
+      <rect x="104" y="380" width="205" height="58" rx="14" fill="#e8eef3" stroke="#b7c5d1"/>
+      <text x="132" y="416" fill="#202020">Codex</text>
+
+      <rect x="104" y="457" width="205" height="58" rx="14" fill="#e8eef3" stroke="#b7c5d1"/>
+      <text x="132" y="493" fill="#202020">LangGraph</text>
+    </g>
+
+    <text x="133" y="552" font-size="18" fill="#6d6a63">product harnesses</text>
+
+    <g stroke="#8c8172" stroke-width="5" stroke-linecap="round" fill="none">
+      <path d="M330 255 H415"/>
+      <path d="M330 332 H415"/>
+      <path d="M330 409 H415"/>
+      <path d="M330 486 H415"/>
+      <path d="M397 240 L421 255 L397 270"/>
+      <path d="M397 317 L421 332 L397 347"/>
+      <path d="M397 394 L421 409 L397 424"/>
+      <path d="M397 471 L421 486 L397 501"/>
+    </g>
+
+    <rect x="430" y="213" width="315" height="314" rx="20" fill="#202020"/>
+    <text x="466" y="263" font-size="26" font-weight="700" fill="#ffffff">Recurring primitives</text>
+    <g font-size="20" fill="#ebe7df">
+      <text x="466" y="315">lifecycle hooks</text>
+      <text x="466" y="354">sandbox / execution place</text>
+      <text x="466" y="393">approval and human gate</text>
+      <text x="466" y="432">checkpoint / durable state</text>
+      <text x="466" y="471">logs, artifacts, evidence</text>
+    </g>
+
+    <g stroke="#8c8172" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M765 370 H842"/>
+      <path d="M824 352 L852 370 L824 388"/>
+    </g>
+
+    <rect x="862" y="216" width="238" height="311" rx="22" fill="#e4f0ea" stroke="#a6c3b5"/>
+    <text x="900" y="268" font-size="26" font-weight="700" fill="#1f3b31">Kernel question</text>
+    <text x="900" y="318" font-size="20" fill="#2d4d41">What remains stable</text>
+    <text x="900" y="350" font-size="20" fill="#2d4d41">when the harness,</text>
+    <text x="900" y="382" font-size="20" fill="#2d4d41">framework, sandbox,</text>
+    <text x="900" y="414" font-size="20" fill="#2d4d41">or UI changes?</text>
+
+    <rect x="900" y="456" width="164" height="40" rx="12" fill="#ffffff" stroke="#9ab7aa"/>
+    <text x="930" y="482" font-size="18" font-weight="700" fill="#1f3b31">run boundary</text>
+
+    <text x="104" y="592" font-size="18" fill="#6a6258">Hooks, sandboxes, approvals, checkpoints, and evidence are product features today. The next question is the durable boundary.</text>
+  </g>
+</svg>
