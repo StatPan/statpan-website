@@ -5,7 +5,6 @@
 ## Canonical Surfaces
 - Home: https://statpan.com/
 - Products & Official Guides: https://statpan.com/products/
-- Macro Observatory (경제 지표 계측실): https://statpan.com/macro/
 - Open Source & Projects: https://statpan.com/projects/
 - Engineering Blog: https://statpan.com/blog/
 - About: https://statpan.com/about/
