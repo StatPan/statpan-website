@@ -1,7 +1,2 @@
 User-agent: *
-Allow: /
-
-User-agent: Yeti
-Allow: /
-
-Sitemap: https://statpan.com/sitemap-index.xml
+Disallow: /
